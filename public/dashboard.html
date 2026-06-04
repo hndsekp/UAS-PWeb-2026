@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Aset IT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        * {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        *::-webkit-scrollbar {
+            display: none;
+        }
+
+        :root {
+            --sidebar-w: 265px;
+            --header-h: 62px;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface2: #293548;
+            --accent: #38bdf8;
+            --accent2: #818cf8;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: "Plus Jakarta Sans", Arial, sans-serif;
+            background: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+
+
+        /* ─────────────────── OVERLAY ─────────────────── */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition);
+        }
+
+        body.sidebar-open .overlay {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ─────────────────── SIDEBAR ─────────────────── */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-w);
+            z-index: 200;
+            background: var(--bg);
+            transform: translateX(-100%);
+            transition: transform var(--transition);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+        }
+
+        body.sidebar-open .sidebar {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            height: var(--header-h);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.25;
+        }
+
+        .sidebar-brand small {
+            display: block;
+            font-size: 10.5px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 14px 10px;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            color: var(--muted);
+            text-transform: uppercase;
+            padding: 14px 12px 7px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 2px;
+            color: var(--muted);
+            font-size: 13.5px;
+            font-weight: 500;
+            position: relative;
+            transition:
+                background var(--transition),
+                color var(--transition);
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg,
+                    rgba(56, 189, 248, 0.18),
+                    rgba(129, 140, 248, 0.07));
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 22%;
+            bottom: 22%;
+            width: 3px;
+            background: var(--accent);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 99px;
+            line-height: 1.5;
+        }
+
+        .nav-arrow {
+            margin-left: auto;
+            font-size: 12px;
+            opacity: 0.5;
+            transition: transform 0.25s ease;
+        }
+
+        .nav-item.has-sub.open .nav-arrow {
+            transform: rotate(90deg);
+        }
+
+        .nav-item.has-sub.open {
+            color: var(--text);
+            background: var(--surface);
+        }
+
+        .sub-menu {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.35s ease;
+        }
+
+        .sub-menu.open {
+            max-height: 400px;
+        }
+
+        .sub-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px 8px 44px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12.5px;
+            color: var(--muted);
+            transition:
+                background 0.2s,
+                color 0.2s;
+            margin: 1px 0;
+        }
+
+        .sub-item:hover {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        .sub-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            padding: 14px 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            flex-shrink: 0;
+        }
+
+        .footer-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--surface);
+        }
+
+        .footer-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .footer-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .footer-role {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* ─────────────────── HEADER ─────────────────── */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            height: var(--header-h);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 14px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        .hamburger {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--surface);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+            transition: background var(--transition);
+        }
+
+        .hamburger:hover {
+            background: var(--surface2);
+        }
+
+        .hamburger .bar {
+            width: 20px;
+            height: 2px;
+            background: var(--text);
+            border-radius: 2px;
+            transition:
+                transform var(--transition),
+                opacity var(--transition),
+                width var(--transition);
+            transform-origin: center;
+        }
+
+        body.sidebar-open .hamburger .bar:nth-child(1) {
+            transform: translateY(7px) rotate(45deg);
+        }
+
+        body.sidebar-open .hamburger .bar:nth-child(2) {
+            opacity: 0;
+            width: 0;
+        }
+
+        body.sidebar-open .hamburger .bar:nth-child(3) {
+            transform: translateY(-7px) rotate(-45deg);
+        }
+
+        .header-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.3px;
+            flex: 1;
+        }
+
+        .header-title span {
+            color: var(--accent);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+        }
+
+        #userRole {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .logout-btn {
+            padding: 7px 14px;
+            border: none;
+            background: var(--danger);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+            transition: opacity 0.2s;
+        }
+
+        .logout-btn:hover {
+            opacity: 0.85;
+        }
+
+        /* ─────────────────── MAIN CONTENT ─────────────────── */
+        .main {
+            padding-top: var(--header-h);
+            min-height: 100vh;
+        }
+
+        .content {
+            padding: 28px 24px;
+            display: grid;
+            gap: 22px;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .page-heading {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .page-heading small {
+            font-size: 13px;
+            font-weight: 400;
+            color: #64748b;
+            display: block;
+            margin-top: 3px;
+        }
+
+        /* Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            transition:
+                box-shadow 0.2s,
+                transform 0.2s;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        /* ─────────────────── CHART LAYOUT ─────────────────── */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-grid-bottom {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .chart-card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 18px;
+        }
+
+        /* Chart cards */
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100% !important;
+        }
+
+        /* STATUS CHART */
+        #chartStatus {
+            max-height: 320px !important;
+        }
+
+        /* BAR CHART */
+        #chartMaintenance {
+            max-height: 260px !important;
+        }
+
+        /* LINE CHART */
+        #chartDepresiasi {
+            max-height: 260px !important;
+        }
+
+        /* Loading */
+        #loading {
+            text-align: center;
+            margin-top: 120px;
+            font-size: 16px;
+            color: #64748b;
+        }
+
+        /* ─────────────────── RESPONSIVE ─────────────────── */
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px 14px;
+            }
+
+            #userRole {
+                display: none;
+            }
+
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .chart-grid,
+            .chart-grid-bottom {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- OVERLAY -->
+    <div class="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- ══════════ SIDEBAR ══════════ -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">💻</div>
+            <div class="sidebar-brand">
+                Aset IT
+                <small>Management System</small>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <!-- Dashboard -->
+            <div class="nav-item" data-page="dashboard.html" onclick="goToPage('dashboard.html', this)">
+                <span class="nav-icon">📊</span>
+                Dashboard
+            </div>
+
+            <!-- Aset -->
+            <div class="nav-item" data-page="assets.html" onclick="goToPage('assets.html', this)">
+                <span class="nav-icon">🖥️</span>
+                Manajemen Aset
+            </div>
+
+            <!-- Maintenance -->
+            <div class="nav-item" data-page="maintenance.html" onclick="goToPage('maintenance.html', this)">
+                <span class="nav-icon">🔧</span>
+                Maintenance
+            </div>
+
+            <!-- Penempatan -->
+            <div class="nav-item" data-page="placement.html" onclick="goToPage('placement.html', this)">
+                <span class="nav-icon">📍</span>
+                Penempatan
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="footer-user">
+                <div class="footer-avatar" id="footerAvatar">A</div>
+                <div>
+                    <div class="footer-name" id="footerName">Admin</div>
+                    <div class="footer-role" id="footerRole">Administrator</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ HEADER ══════════ -->
+    <div class="header">
+        <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle Menu">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </button>
+        <div class="header-title">Dashboard <span>Aset IT</span></div>
+        <div class="user-info">
+            <div class="user-avatar" id="headerAvatar">A</div>
+            <span id="userRole">Role: -</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- ══════════ LOADING ══════════ -->
+    <div id="loading">⏳ Memuat data...</div>
+
+    <!-- ══════════ MAIN CONTENT ══════════ -->
+    <main class="main">
+        <div class="content" id="content" style="display: none">
+            <div>
+                <div class="page-heading">
+                    Selamat datang kembali 👋
+                    <small>Ringkasan kondisi aset IT per hari ini</small>
+                </div>
+            </div>
+
+            <!-- STAT CARDS -->
+            <div class="stats-row">
+
+                <!-- TOTAL ASET -->
+                <div class="stat-card">
+                    <div class="stat-icon">🖥️</div>
+                    <div class="stat-val" id="totalAset">0</div>
+                    <div class="stat-label">Total Aset</div>
+                </div>
+
+                <!-- ASET AKTIF -->
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-val" id="asetAktif">0</div>
+                    <div class="stat-label">Aset Aktif</div>
+                </div>
+
+                <!-- MAINTENANCE -->
+                <div class="stat-card">
+                    <div class="stat-icon">🔧</div>
+                    <div class="stat-val" id="asetMaintenance">0</div>
+                    <div class="stat-label">Maintenance</div>
+                </div>
+
+                <!-- BUTUH PERHATIAN (RUSAK) -->
+                <div class="stat-card">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-val" id="asetRusak">0</div>
+                    <div class="stat-label">Butuh Perhatian</div>
+                </div>
+
+            </div>
+
+            <!-- TOP CHART -->
+            <div class="chart-grid">
+
+                <!-- BAR CHART -->
+                <div class="chart-card">
+                    <h3>🔧 Maintenance per Bulan</h3>
+                    <canvas id="chartMaintenance"></canvas>
+                </div>
+
+                <!-- DOUGHNUT -->
+                <div class="chart-card">
+                    <h3>📊 Status Aset</h3>
+                    <canvas id="chartStatus"></canvas>
+                </div>
+
+            </div>
+
+            <!-- BOTTOM CHART -->
+            <div class="chart-grid-bottom">
+
+                <!-- LINE -->
+                <div class="chart-card">
+                    <h3>📉 Depresiasi Aset</h3>
+                    <canvas id="chartDepresiasi"></canvas>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ══════════ SCRIPTS ══════════ -->
+
+    <!--
+        auth.js dan dashboard.js milik project kamu tetap bisa dipakai.
+        Script di bawah ini menggantikan/melengkapi logika UI.
+    -->
+    <!-- <script src="js/auth.js"></script> -->
+    <!-- <script src="js/dashboard.js"></script> -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/dashboard.js"></script>
+</body>
+
+</html>
